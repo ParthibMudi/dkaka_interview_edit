@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Interview Studio</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f; --surface: #111118; --card: #16161f;
+    --border: #2a2a3a; --accent: #e8c547; --accent2: #c47bff;
+    --text: #f0f0f5; --muted: #7a7a9a; --red: #ff4d6d;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body {
+    background:var(--bg); color:var(--text);
+    font-family:'DM Mono',monospace; min-height:100vh;
+    overflow-x:hidden; -webkit-text-size-adjust:100%;
+  }
+
+  /* ── SETUP ── */
+  #setup-screen {
+    min-height:100vh; display:flex; flex-direction:column;
+    align-items:center; justify-content:flex-start;
+    padding:32px 16px 48px;
+    background:radial-gradient(ellipse at 30% 20%,rgba(196,123,255,.08) 0%,transparent 60%),
+               radial-gradient(ellipse at 70% 80%,rgba(232,197,71,.06) 0%,transparent 60%);
+  }
+  .logo {
+    font-family:'Playfair Display',serif; font-size:clamp(1.8rem,8vw,3rem);
+    font-weight:700; letter-spacing:-1px; margin-bottom:6px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .tagline { color:var(--muted); font-size:.7rem; letter-spacing:3px; text-transform:uppercase; margin-bottom:28px; }
+  .setup-card {
+    background:var(--card); border:1px solid var(--border); border-radius:16px;
+    padding:clamp(20px,5vw,36px); width:100%; max-width:680px;
+    box-shadow:0 40px 80px rgba(0,0,0,.5);
+  }
+  .section-label { font-size:.62rem; letter-spacing:4px; text-transform:uppercase; color:var(--accent); margin-bottom:14px; }
+  #question-list { list-style:none; margin-bottom:14px; }
+  #question-list li {
+    display:flex; align-items:center; gap:8px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:10px 12px; margin-bottom:7px;
+    font-size:.78rem; animation:slideIn .25s ease;
+  }
+  @keyframes slideIn { from{opacity:0;transform:translateY(-5px)} to{opacity:1;transform:translateY(0)} }
+  .q-num { background:var(--accent); color:#000; border-radius:4px; padding:2px 6px; font-size:.65rem; font-weight:500; flex-shrink:0; }
+  .q-text { flex:1; color:var(--text); word-break:break-word; }
+  .del-btn {
+    background:none; border:none; color:var(--muted); cursor:pointer;
+    font-size:1rem; padding:4px 8px; border-radius:4px; flex-shrink:0;
+    transition:color .2s,background .2s; -webkit-tap-highlight-color:transparent;
+  }
+  .del-btn:hover,.del-btn:active { color:var(--red); background:rgba(255,77,109,.1); }
+  .add-row { display:flex; gap:8px; margin-bottom:22px; }
+  input[type="text"] {
+    flex:1; min-width:0; background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:12px 14px; color:var(--text);
+    font-family:'DM Mono',monospace; font-size:.82rem; outline:none;
+    transition:border-color .2s; -webkit-appearance:none;
+  }
+  input[type="text"]:focus { border-color:var(--accent); }
+  input[type="text"]::placeholder { color:var(--muted); }
+  .btn {
+    border:none; border-radius:8px; padding:12px 18px;
+    font-family:'DM Mono',monospace; font-size:.78rem; font-weight:500;
+    letter-spacing:1px; cursor:pointer; transition:all .2s;
+    -webkit-tap-highlight-color:transparent; white-space:nowrap;
+  }
+  .btn-add { background:var(--accent); color:#000; }
+  .btn-add:hover,.btn-add:active { background:#f0d060; }
+  .setting-box {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:14px 16px; margin-bottom:22px;
+  }
+  .setting-box label { display:block; font-size:.62rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
+  .setting-box input[type="range"] { width:100%; accent-color:var(--accent); }
+  .setting-val { font-size:.9rem; color:var(--accent); display:inline-block; margin-top:4px; }
+
+  .voice-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .voice-toggle {
+    position:relative; width:42px; height:24px; flex-shrink:0;
+    background:var(--border); border-radius:999px; border:none; cursor:pointer;
+    transition:background .2s;
+  }
+  .voice-toggle::after {
+    content:''; position:absolute; top:3px; left:3px;
+    width:18px; height:18px; border-radius:50%; background:#fff;
+    transition:transform .2s;
+  }
+  .voice-toggle.on { background:var(--accent); }
+  .voice-toggle.on::after { transform:translateX(18px); }
+  .voice-select {
+    width:100%; margin-top:10px; background:var(--bg); color:var(--text);
+    border:1px solid var(--border); border-radius:6px; padding:8px 10px;
+    font-size:.78rem; font-family:inherit;
+  }
+  .voice-select:disabled { opacity:.4; cursor:not-allowed; }
+  .btn-start {
+    width:100%; background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#000; font-size:.88rem; padding:16px; border-radius:10px;
+    letter-spacing:2px; text-transform:uppercase;
+  }
+  .btn-start:hover,.btn-start:active { opacity:.9; box-shadow:0 8px 30px rgba(232,197,71,.3); }
+  .btn-start:disabled { opacity:.4; box-shadow:none; cursor:not-allowed; }
+
+  /* ── INTERVIEW ── */
+  #interview-screen { display:none; flex-direction:column; min-height:100vh; background:var(--bg); }
+  .int-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px; border-bottom:1px solid var(--border);
+    background:var(--surface); gap:12px; flex-shrink:0;
+  }
+  .int-logo {
+    font-family:'Playfair Display',serif; font-size:1rem;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; white-space:nowrap;
+  }
+  .progress-bar-wrap { flex:1; min-width:0; margin:0 10px; }
+  .progress-label { font-size:.58rem; letter-spacing:1px; color:var(--muted); text-transform:uppercase; margin-bottom:5px; display:flex; justify-content:space-between; }
+  .progress-track { height:3px; background:var(--border); border-radius:2px; overflow:hidden; }
+  .progress-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:2px; transition:width .5s ease; width:0%; }
+  .rec-badge { display:flex; align-items:center; gap:6px; font-size:.65rem; color:var(--red); letter-spacing:2px; text-transform:uppercase; opacity:0; transition:opacity .3s; white-space:nowrap; }
+  .rec-badge.active { opacity:1; }
+  .rec-dot { width:7px; height:7px; border-radius:50%; background:var(--red); animation:pulse-dot 1s infinite; }
+  @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+
+  .video-section { flex:1; position:relative; background:#000; display:flex; align-items:center; justify-content:center; min-height:0; }
+  #preview-video { display:none; }
+  #composite-canvas { width:100%; height:100%; object-fit:contain; display:block; }
+  .cam-placeholder {
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; gap:10px;
+    color:var(--muted); font-size:.78rem; text-align:center; padding:20px; pointer-events:none;
+  }
+  .cam-placeholder span { font-size:2rem; }
+
+  .countdown-overlay { position:absolute; top:12px; right:12px; z-index:10; }
+  .countdown-ring { position:relative; width:64px; height:64px; }
+  .countdown-ring svg { transform:rotate(-90deg); }
+  .ring-bg  { fill:none; stroke:rgba(255,255,255,.15); stroke-width:4; }
+  .ring-fill { fill:none; stroke:var(--accent); stroke-width:4; stroke-linecap:round; stroke-dasharray:175; stroke-dashoffset:0; transition:stroke-dashoffset 1s linear; }
+  .countdown-num { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:1.1rem; font-weight:500; color:var(--accent); }
+
+  .phase-chip {
+    position:absolute; bottom:12px; left:12px;
+    background:rgba(0,0,0,.65); backdrop-filter:blur(6px);
+    border:1px solid var(--border); border-radius:6px;
+    padding:5px 10px; font-size:.62rem; letter-spacing:2px;
+    text-transform:uppercase; color:var(--muted); z-index:10;
+  }
+
+  .controls-panel {
+    display:flex; align-items:center; justify-content:center;
+    gap:10px; padding:14px 16px; border-top:1px solid var(--border);
+    background:var(--surface); flex-shrink:0; flex-wrap:wrap;
+  }
+  .btn-ctrl {
+    border:none; border-radius:10px; padding:13px 20px;
+    font-family:'DM Mono',monospace; font-size:.76rem; font-weight:500;
+    letter-spacing:1.5px; text-transform:uppercase; cursor:pointer;
+    transition:all .2s; -webkit-tap-highlight-color:transparent;
+  }
+  .btn-record { background:var(--red); color:#fff; flex:1; min-width:140px; max-width:220px; }
+  .btn-record:hover,.btn-record:active { background:#ff6b84; }
+  .btn-record.recording { background:var(--surface); border:2px solid var(--red); color:var(--red); }
+  .btn-record:disabled { opacity:.35; cursor:not-allowed; }
+  .btn-next { background:var(--accent); color:#000; flex:1; min-width:100px; max-width:160px; }
+  .btn-next:hover,.btn-next:active { background:#f0d060; }
+  .btn-next:disabled { opacity:.3; cursor:not-allowed; }
+  .btn-skip { background:none; border:1px solid var(--border); color:var(--muted); padding:13px 16px; }
+  .btn-skip:hover,.btn-skip:active { border-color:var(--muted); color:var(--text); }
+  .status-line { text-align:center; font-size:.68rem; color:var(--muted); padding:6px 16px 10px; background:var(--surface); flex-shrink:0; }
+
+  /* ── RESULTS ── */
+  #results-screen {
+    display:none; min-height:100vh; align-items:flex-start; justify-content:center;
+    padding:32px 16px 48px;
+    background:radial-gradient(ellipse at 50% 0%,rgba(232,197,71,.08) 0%,transparent 60%);
+  }
+  .results-card {
+    background:var(--card); border:1px solid var(--border); border-radius:16px;
+    padding:clamp(24px,6vw,48px); width:100%; max-width:700px; text-align:center;
+  }
+  .results-title {
+    font-family:'Playfair Display',serif; font-size:clamp(1.8rem,6vw,2.4rem); margin-bottom:8px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+  }
+  .results-sub { color:var(--muted); font-size:.75rem; margin-bottom:28px; }
+
+  /* Merge progress */
+  #merge-status {
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:20px; margin-bottom:24px; display:none;
+  }
+  .merge-label { font-size:.68rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+  .merge-track { height:6px; background:var(--border); border-radius:3px; overflow:hidden; margin-bottom:8px; }
+  .merge-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--accent2)); border-radius:3px; transition:width .3s ease; width:0%; }
+  .merge-msg { font-size:.72rem; color:var(--text); }
+
+  /* Final download */
+  #final-download { margin-bottom:28px; display:none; }
+  .dl-big {
+    display:inline-flex; align-items:center; gap:10px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#000; border:none; border-radius:12px;
+    padding:16px 32px; font-family:'DM Mono',monospace;
+    font-size:.88rem; font-weight:500; letter-spacing:2px; text-transform:uppercase;
+    cursor:pointer; text-decoration:none; transition:all .2s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .dl-big:hover,.dl-big:active { opacity:.9; box-shadow:0 8px 30px rgba(232,197,71,.3); }
+  .dl-note { font-size:.68rem; color:var(--muted); margin-top:10px; }
+
+  .btn-restart {
+    background:none; border:1px solid var(--border); color:var(--muted);
+    border-radius:8px; padding:12px 28px; font-family:'DM Mono',monospace;
+    font-size:.75rem; letter-spacing:2px; text-transform:uppercase;
+    cursor:pointer; transition:all .2s; -webkit-tap-highlight-color:transparent;
+  }
+  .btn-restart:hover,.btn-restart:active { border-color:var(--text); color:var(--text); }
+
+  .screen-fade { animation:fadeIn .35s ease; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+  /* ── SUGGESTION BANK ── */
+  .suggestions-wrap {
+    width:100%; max-width:680px; margin-top:20px;
+  }
+  .sugg-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:12px; gap:10px;
+  }
+  .sugg-title {
+    font-size:.62rem; letter-spacing:4px; text-transform:uppercase; color:var(--accent2);
+  }
+  .sugg-toggle {
+    background:none; border:1px solid var(--border); color:var(--muted);
+    border-radius:6px; padding:5px 12px; font-family:'DM Mono',monospace;
+    font-size:.65rem; letter-spacing:1px; cursor:pointer;
+    transition:all .2s; -webkit-tap-highlight-color:transparent;
+    white-space:nowrap;
+  }
+  .sugg-toggle:hover,.sugg-toggle:active { border-color:var(--accent2); color:var(--accent2); }
+
+  .sugg-body { display:none; }
+  .sugg-body.open { display:block; }
+
+  /* Filter tabs */
+  .sugg-tabs {
+    display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px;
+  }
+  .sugg-tab {
+    background:var(--surface); border:1px solid var(--border);
+    color:var(--muted); border-radius:20px; padding:5px 12px;
+    font-family:'DM Mono',monospace; font-size:.65rem; letter-spacing:1px;
+    cursor:pointer; transition:all .18s; -webkit-tap-highlight-color:transparent;
+    white-space:nowrap;
+  }
+  .sugg-tab:hover { border-color:var(--accent2); color:var(--accent2); }
+  .sugg-tab.active { background:var(--accent2); border-color:var(--accent2); color:#000; font-weight:500; }
+
+  /* Search */
+  .sugg-search-wrap { position:relative; margin-bottom:14px; }
+  .sugg-search {
+    width:100%; background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:10px 14px 10px 34px; color:var(--text);
+    font-family:'DM Mono',monospace; font-size:.78rem; outline:none;
+    transition:border-color .2s; -webkit-appearance:none;
+  }
+  .sugg-search:focus { border-color:var(--accent2); }
+  .sugg-search::placeholder { color:var(--muted); }
+  .sugg-search-icon {
+    position:absolute; left:11px; top:50%; transform:translateY(-50%);
+    color:var(--muted); font-size:.85rem; pointer-events:none;
+  }
+
+  /* Question chips */
+  .sugg-grid {
+    display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px;
+  }
+  .sugg-chip {
+    display:flex; align-items:center; gap:6px;
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; padding:8px 12px;
+    font-size:.74rem; color:var(--text); cursor:pointer;
+    transition:all .18s; line-height:1.3; text-align:left;
+    -webkit-tap-highlight-color:transparent;
+    max-width:100%;
+  }
+  .sugg-chip:hover { border-color:var(--accent2); background:rgba(196,123,255,.08); color:var(--text); }
+  .sugg-chip:active { transform:scale(.98); }
+  .sugg-chip.added { border-color:var(--accent); background:rgba(232,197,71,.08); color:var(--accent); }
+  .sugg-chip .chip-icon { font-size:.85rem; flex-shrink:0; }
+  .sugg-chip .chip-plus { color:var(--accent2); font-size:1rem; flex-shrink:0; margin-left:2px; }
+  .sugg-chip.added .chip-plus { color:var(--accent); }
+
+  /* Viral badge */
+  .viral-badge {
+    display:inline-block; background:linear-gradient(135deg,#ff4d6d,#ff8c42);
+    color:#fff; border-radius:4px; padding:1px 6px;
+    font-size:.55rem; letter-spacing:2px; text-transform:uppercase;
+    font-weight:500; margin-right:2px; flex-shrink:0;
+  }
+
+  .sugg-empty { color:var(--muted); font-size:.75rem; padding:16px 0; text-align:center; }
+
+  .sugg-hint { font-size:.62rem; color:var(--muted); text-align:center; margin-top:6px; letter-spacing:1px; }
+</style>
+</head>
+<body>
+
+<!-- ══════════ SETUP ══════════ -->
+<div id="setup-screen" class="screen-fade">
+  <div class="logo">InterviewStudio</div>
+  <p class="tagline">Record · Merge · Download</p>
+  <div class="setup-card">
+    <div class="section-label" style="display:flex;align-items:center;justify-content:space-between;">
+      <span>Your Questions</span>
+      <button class="sugg-toggle" onclick="shuffleQuestions()" style="text-transform:none;letter-spacing:1px;">🔀 Shuffle</button>
+    </div>
+    <ul id="question-list"></ul>
+    <div class="add-row">
+      <input type="text" id="q-input" placeholder="Type a question, press Add or Enter…" maxlength="220">
+      <button class="btn btn-add" onclick="addQuestion()">+ Add</button>
+    </div>
+    <div class="setting-box">
+      <label>Question Card Duration (before recording)</label>
+      <input type="range" id="read-time" min="3" max="30" value="5" oninput="updateReadVal()">
+      <span class="setting-val" id="read-val">5s</span>
+    </div>
+    <div class="setting-box">
+      <div class="voice-row">
+        <label style="margin-bottom:0;">🔊 Read Questions Aloud</label>
+        <button class="voice-toggle on" id="voice-toggle-btn" onclick="toggleVoice()" aria-label="Toggle voice"></button>
+      </div>
+      <select class="voice-select" id="voice-select" onchange="onVoiceChange()"></select>
+    </div>
+    <button class="btn btn-start" id="start-btn" onclick="startInterview()" disabled>▶ &nbsp; Start Interview</button>
+    <p id="start-hint" style="text-align:center;color:var(--muted);font-size:.7rem;margin-top:10px;">Add at least one question to begin</p>
+  </div>
+
+  <!-- SUGGESTION BANK -->
+  <div class="suggestions-wrap">
+    <div class="sugg-header">
+      <div class="sugg-title">✦ Question Suggestions</div>
+      <button class="sugg-toggle" id="sugg-toggle-btn" onclick="toggleSuggestions()">Show Ideas ↓</button>
+    </div>
+    <div class="sugg-body" id="sugg-body">
+      <div class="sugg-tabs" id="sugg-tabs">
+        <button class="sugg-tab active" onclick="filterSugg('all',this)">All 40</button>
+        <button class="sugg-tab" onclick="filterSugg('chaos',this)">😂 Chaos</button>
+        <button class="sugg-tab" onclick="filterSugg('wins',this)">🏆 Wins &amp; Fails</button>
+        <button class="sugg-tab" onclick="filterSugg('feels',this)">💛 Feels</button>
+        <button class="sugg-tab" onclick="filterSugg('story',this)">🎬 Story</button>
+        <button class="sugg-tab" onclick="filterSugg('viral',this)">🔥 Viral</button>
+      </div>
+      <div class="sugg-search-wrap">
+        <span class="sugg-search-icon">🔍</span>
+        <input class="sugg-search" type="text" id="sugg-search" placeholder="Search questions…" oninput="renderSuggestions()">
+      </div>
+      <div class="sugg-grid" id="sugg-grid"></div>
+      <p class="sugg-hint">Tap any question to instantly add it ↑</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ INTERVIEW ══════════ -->
+<div id="interview-screen">
+  <header class="int-header">
+    <a href="/" class="int-logo" style="text-decoration:none;">InterviewStudio</a>
+    <div class="progress-bar-wrap">
+      <div class="progress-label">
+        <span>Progress</span><span id="prog-text">0 / 0</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+    </div>
+    <div class="rec-badge" id="rec-badge"><div class="rec-dot"></div> REC</div>
+  </header>
+
+  <div class="video-section">
+    <video id="preview-video" autoplay muted playsinline></video>
+    <canvas id="composite-canvas"></canvas>
+    <div class="cam-placeholder" id="cam-placeholder">
+      <span>📷</span>Camera will activate when interview starts
+    </div>
+    <div class="countdown-overlay" id="countdown-overlay" style="display:none;">
+      <div class="countdown-ring">
+        <svg viewBox="0 0 64 64" width="64" height="64">
+          <circle class="ring-bg" cx="32" cy="32" r="28"/>
+          <circle class="ring-fill" id="ring-fill" cx="32" cy="32" r="28"/>
+        </svg>
+        <div class="countdown-num" id="countdown-num">5</div>
+      </div>
+    </div>
+    <div class="phase-chip" id="phase-label">WAITING</div>
+  </div>
+
+  <div class="controls-panel">
+    <button class="btn-ctrl btn-skip" id="skip-btn" onclick="skipQuestion()">Skip</button>
+    <button class="btn-ctrl btn-next" id="next-btn" onclick="nextQuestion()" disabled>Next →</button>
+  </div>
+  <div class="status-line" id="status-msg">Question card will show first, then you can record.</div>
+</div>
+
+<!-- ══════════ RESULTS ══════════ -->
+<div id="results-screen" class="screen-fade">
+  <div class="results-card">
+    <div class="results-title">Interview Complete</div>
+    <p class="results-sub">Sending to AutoSticker for AI editing…</p>
+
+    <div id="merge-status">
+      <div class="merge-label">Processing</div>
+      <div class="merge-track"><div class="merge-fill" id="merge-fill"></div></div>
+      <div class="merge-msg" id="merge-msg">Preparing…</div>
+    </div>
+
+    <div id="final-download">
+      <a class="dl-big" id="dl-link" href="#" download="interview.webm">⬇ Download Raw Interview</a>
+      <p class="dl-note">Backup copy — use this if auto-upload to AutoSticker fails</p>
+    </div>
+
+    <button class="btn-restart" onclick="restartApp()">↺ &nbsp; New Interview</button>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════ */
+let questions=[], currentQ=0, isRecording=false;
+let stream=null;          // webcam+mic stream
+let countdownInterval=null;
+let readingTime=5;
+let phase='idle';         // idle|card|ready|recording|done
+let rafId=null;
+let canvasEl, ctx, videoEl;
+// Single continuous recorder for entire interview
+let mainRecorder=null, mainChunks=[];
+
+// ── voice / text-to-speech state ──
+let voiceEnabled=true;
+let availableVoices=[];
+let selectedVoiceURI=null;
+let currentUtterance=null;
+const speechSupported = typeof window!=='undefined' && 'speechSynthesis' in window;
+
+/* ═══════════════════════════════════════════════════
+   VOICE (question read-aloud)
+═══════════════════════════════════════════════════ */
+function initVoices(){
+  if(!speechSupported){
+    document.getElementById('voice-toggle-btn').style.display='none';
+    document.querySelector('.voice-row label').textContent='🔇 Voice not supported in this browser';
+    document.getElementById('voice-select').style.display='none';
+    voiceEnabled=false;
+    return;
+  }
+  const populate=()=>{
+    availableVoices=window.speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en'));
+    if(availableVoices.length===0) availableVoices=window.speechSynthesis.getVoices(); // fallback: any language
+    const sel=document.getElementById('voice-select');
+    sel.innerHTML='';
+    availableVoices.forEach(v=>{
+      const opt=document.createElement('option');
+      opt.value=v.voiceURI;
+      opt.textContent=`${v.name} (${v.lang})`;
+      sel.appendChild(opt);
+    });
+    if(availableVoices.length>0){
+      // Prefer a natural-sounding default if present, else first available
+      const preferred =
+      availableVoices.find(v => v.name.includes('Microsoft Aria')) ||
+      availableVoices.find(v => v.name.includes('Microsoft Jenny')) ||
+      availableVoices.find(v => v.name.includes('Google UK English Female')) ||
+      availableVoices.find(v => /Natural/i.test(v.name)) ||
+      availableVoices[0];
+      selectedVoiceURI=preferred.voiceURI;
+      sel.value=selectedVoiceURI;
+    }
+  };
+  populate();
+  // Voice list loads asynchronously in some browsers
+  window.speechSynthesis.onvoiceschanged=populate;
+}
+
+function toggleVoice(){
+  voiceEnabled=!voiceEnabled;
+  document.getElementById('voice-toggle-btn').classList.toggle('on',voiceEnabled);
+  document.getElementById('voice-select').disabled=!voiceEnabled;
+  if(!voiceEnabled) stopSpeaking();
+}
+
+function onVoiceChange(){
+  selectedVoiceURI=document.getElementById('voice-select').value;
+}
+
+function speakQuestion(text,onEnd){
+  if(!speechSupported || !voiceEnabled){
+    onEnd&&onEnd();
+    return;
+  }
+  stopSpeaking();
+  const utter=new SpeechSynthesisUtterance(text);
+  const voice=availableVoices.find(v=>v.voiceURI===selectedVoiceURI);
+  if(voice) utter.voice=voice;
+  utter.rate = 0.9;      // slightly slower
+  utter.pitch = 1.05;    // more natural
+  utter.volume = 1.0;
+  utter.onend=()=>{ currentUtterance=null; onEnd&&onEnd(); };
+  utter.onerror=()=>{ currentUtterance=null; onEnd&&onEnd(); };
+  currentUtterance=utter;
+  window.speechSynthesis.speak(utter);
+}
+
+function stopSpeaking(){
+  if(speechSupported && window.speechSynthesis.speaking){
+    window.speechSynthesis.cancel();
+  }
+  currentUtterance=null;
+}
+
+// Rough speaking-time estimate (used to extend the card duration so the
+// countdown never finishes before the voice does)
+function estimateSpeechSeconds(text){
+  const words=text.trim().split(/\s+/).length;
+  return (words/2.5)+0.6; // ~150wpm + a small buffer
+}
+
+initVoices();
+
+/* ═══════════════════════════════════════════════════
+   SETUP
+═══════════════════════════════════════════════════ */
+function addQuestion(){
+  const inp=document.getElementById('q-input');
+  const txt=inp.value.trim(); if(!txt)return;
+  questions.push(txt); inp.value=''; renderQuestions();
+}
+document.getElementById('q-input').addEventListener('keydown',e=>{ if(e.key==='Enter')addQuestion(); });
+
+function renderQuestions(){
+  const list=document.getElementById('question-list');
+  list.innerHTML='';
+  questions.forEach((q,i)=>{
+    const li=document.createElement('li');
+    li.innerHTML=`<span class="q-num">Q${i+1}</span><span class="q-text">${escHtml(q)}</span><button class="del-btn" onclick="deleteQ(${i})">✕</button>`;
+    list.appendChild(li);
+  });
+  document.getElementById('start-btn').disabled=questions.length===0;
+  document.getElementById('start-hint').style.display=questions.length===0?'block':'none';
+}
+function deleteQ(i){ questions.splice(i,1); renderQuestions(); }
+function updateReadVal(){ document.getElementById('read-val').textContent=document.getElementById('read-time').value+'s'; }
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ═══════════════════════════════════════════════════
+   START
+═══════════════════════════════════════════════════ */
+async function startInterview(){
+  readingTime=parseInt(document.getElementById('read-time').value);
+  // Request high quality camera — 1080p on desktop, 720p on mobile
+  const isMobileDevice=window.innerHeight>window.innerWidth;
+  const videoConstraints=isMobileDevice
+    ?{facingMode:'user',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}}
+    :{width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}};
+  try{ stream=await navigator.mediaDevices.getUserMedia({video:videoConstraints,audio:{echoCancellation:true,noiseSuppression:true,sampleRate:48000}}); }
+  catch(err){ alert('Camera/mic access required.\n'+err.message); return; }
+
+  document.getElementById('setup-screen').style.display='none';
+  document.getElementById('interview-screen').style.display='flex';
+  document.getElementById('cam-placeholder').style.display='none';
+
+  videoEl=document.getElementById('preview-video');
+  videoEl.srcObject=stream;
+  await videoEl.play().catch(()=>{});
+
+  canvasEl=document.getElementById('composite-canvas');
+  ctx=canvasEl.getContext('2d',{alpha:false}); // alpha:false = faster compositing
+  initCanvasResolution(); // set fixed recording resolution from actual camera
+  window.addEventListener('resize',resizeCanvas); // only updates CSS display, not resolution
+  drawLoop();
+
+  currentQ=0;
+  // Start single continuous recorder on the composite canvas
+  const canvasStream = canvasEl.captureStream(30);
+  const audioTracks = stream.getAudioTracks();
+  const recStream = new MediaStream([...canvasStream.getVideoTracks(), ...audioTracks]);
+  const mime = getSupportedMimeType();
+  // High bitrate: 8Mbps video — handles 1080p cleanly; audio 128kbps
+  const recOptions = mime ? {
+    mimeType: mime,
+    videoBitsPerSecond: 8000000,
+    audioBitsPerSecond: 128000
+  } : {};
+  mainChunks = [];
+  mainRecorder = new MediaRecorder(recStream, recOptions);
+  mainRecorder.ondataavailable = e => { if(e.data.size > 0) mainChunks.push(e.data); };
+  mainRecorder.start(100); // 100ms chunks = smooth, low latency
+  loadQuestion();
+}
+
+function resizeCanvas(){
+  if(!canvasEl)return;
+  // CSS display size only — never change canvas.width/height after recording starts
+  // This prevents stream corruption from resolution changes mid-recording
+  const sec=canvasEl.parentElement;
+  canvasEl.style.width='100%';
+  canvasEl.style.height='100%';
+}
+
+function initCanvasResolution(){
+  if(!canvasEl)return;
+  // Set fixed recording resolution once — based on actual camera track
+  const videoTrack=stream && stream.getVideoTracks()[0];
+  const settings=videoTrack ? videoTrack.getSettings() : {};
+  const camW=settings.width||1280;
+  const camH=settings.height||720;
+  const isMobile=window.innerHeight>window.innerWidth;
+  // Portrait: use camera dims directly (or swap to portrait if needed)
+  let rW, rH;
+  if(isMobile){
+    // Ensure portrait orientation for canvas
+    rW=Math.min(camW,camH);
+    rH=Math.max(camW,camH);
+    // Cap at 720x1280 for performance
+    if(rH>1280){ const s=1280/rH; rW=Math.round(rW*s); rH=1280; }
+  } else {
+    rW=Math.min(camW,1920);
+    rH=Math.round(rW*(9/16));
+    if(rH>camH){ rH=camH; rW=Math.round(rH*(16/9)); }
+  }
+  canvasEl.width=rW;
+  canvasEl.height=rH;
+}
+
+/* ═══════════════════════════════════════════════════
+   DRAW LOOP
+═══════════════════════════════════════════════════ */
+function drawLoop(){
+  if(!ctx){ return; }
+  const W=canvasEl.width, H=canvasEl.height;
+
+  if(phase==='card'){
+    ctx.fillStyle='#0a0a0f';
+    ctx.fillRect(0,0,W,H);
+    drawCardScreen(W,H);
+  } else {
+    if(videoEl && videoEl.readyState>=2){
+      // Mirror: setTransform is faster than save/translate/scale/restore
+      ctx.setTransform(-1,0,0,1,W,0);
+      ctx.drawImage(videoEl,0,0,W,H);
+      ctx.setTransform(1,0,0,1,0,0); // reset
+    } else {
+      ctx.fillStyle='#0a0a0f';
+      ctx.fillRect(0,0,W,H);
+    }
+    // No text overlay while recording — clean webcam only
+  }
+  rafId=requestAnimationFrame(drawLoop);
+}
+
+/* Question-only card (black bg, centered big text) */
+function drawCardScreen(W,H){
+  const q=questions[currentQ];
+  const pad=Math.round(W*0.08);
+
+  // Subtle gradient bg
+  const grad=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,W*0.7);
+  grad.addColorStop(0,'rgba(196,123,255,0.06)');
+  grad.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+
+  // Q badge
+  const badgeFont=Math.max(11,Math.round(W*0.022));
+  ctx.font=`500 ${badgeFont}px "DM Mono",monospace`;
+  const badgeTxt=`Q${currentQ+1} / ${questions.length}`;
+  const bW=ctx.measureText(badgeTxt).width+22, bH=badgeFont+14;
+  const bX=(W-bW)/2, bY=Math.round(H*0.22);
+  ctx.fillStyle='#e8c547';
+  roundRect(ctx,bX,bY,bW,bH,6); ctx.fill();
+  ctx.fillStyle='#000'; ctx.textBaseline='middle';
+  ctx.fillText(badgeTxt,bX+11,bY+bH/2);
+
+  // Question text centered
+  const qFont=Math.max(16,Math.round(W*0.042));
+  ctx.font=`700 ${qFont}px "Playfair Display",serif`;
+  ctx.fillStyle='#f0f0f5'; ctx.textBaseline='top';
+  const maxW=W-pad*2;
+  const lineH=qFont*1.5;
+  // measure wrapped lines
+  const lines=getWrappedLines(ctx,q,maxW);
+  const totalH=lines.length*lineH;
+  let ty=bY+bH+Math.round(H*0.05);
+  // center vertically in remaining space
+  const remaining=H-ty-Math.round(H*0.1);
+  if(totalH<remaining) ty+=(remaining-totalH)/2;
+  lines.forEach(line=>{ ctx.fillText(line,pad,ty); ty+=lineH; });
+
+  // Countdown bar at bottom
+  const barH=5, barY=H-barH-Math.round(H*0.04);
+  ctx.fillStyle='rgba(255,255,255,0.1)';
+  ctx.fillRect(pad,barY,W-pad*2,barH);
+  // cardProgress is set externally
+  ctx.fillStyle='#e8c547';
+  ctx.fillRect(pad,barY,(W-pad*2)*cardProgress,barH);
+
+  // "READING" label
+  const rFont=Math.max(9,Math.round(W*0.018));
+  ctx.font=`500 ${rFont}px "DM Mono",monospace`;
+  ctx.fillStyle='rgba(196,123,255,0.9)'; ctx.textBaseline='bottom';
+  ctx.fillText('READING',pad,barY-6);
+}
+
+/* Answer overlay (bottom banner on webcam) */
+function drawAnswerOverlay(W,H,questionText){
+  const pad=Math.round(W*0.04);
+  const boxH=Math.round(H*0.28), boxY=H-boxH;
+  const grad=ctx.createLinearGradient(0,boxY-30,0,H);
+  grad.addColorStop(0,'rgba(0,0,0,0)'); grad.addColorStop(.3,'rgba(0,0,0,0.75)'); grad.addColorStop(1,'rgba(0,0,0,0.92)');
+  ctx.fillStyle=grad; ctx.fillRect(0,boxY-30,W,H-(boxY-30));
+
+  const chipFont=Math.max(10,Math.round(W*0.022));
+  ctx.font=`500 ${chipFont}px "DM Mono",monospace`;
+  const chipTxt=`Q${currentQ+1} / ${questions.length}`;
+  const chipW=ctx.measureText(chipTxt).width+20, chipH=chipFont+14;
+  const chipX=pad, chipY=boxY-4;
+  ctx.fillStyle='#e8c547'; roundRect(ctx,chipX,chipY,chipW,chipH,5); ctx.fill();
+  ctx.fillStyle='#000'; ctx.textBaseline='middle';
+  ctx.fillText(chipTxt,chipX+10,chipY+chipH/2);
+
+  const pLabels={recording:'ANSWERING',done:'RECORDED',ready:'READY'};
+  const pColors={recording:'#ff4d6d',done:'#4dffb0',ready:'#e8c547'};
+  const pStr=pLabels[phase]||'';
+  if(pStr){
+    const pfSize=Math.max(9,Math.round(W*0.018));
+    ctx.font=`500 ${pfSize}px "DM Mono",monospace`;
+    const pW=ctx.measureText(pStr).width+16, pX=chipX+chipW+8;
+    ctx.fillStyle=pColors[phase]||'#7a7a9a';
+    roundRect(ctx,pX,chipY,pW,chipH,5); ctx.fill();
+    ctx.fillStyle='#000'; ctx.fillText(pStr,pX+8,chipY+chipH/2);
+  }
+
+  const qFont=Math.max(13,Math.round(W*0.032));
+  ctx.font=`400 ${qFont}px "Playfair Display",serif`;
+  ctx.fillStyle='#f0f0f5'; ctx.textBaseline='top';
+  wrapText(ctx,questionText,pad,chipY+chipH+Math.round(H*0.014),W-pad*2,qFont*1.45,H-pad);
+}
+
+function getWrappedLines(c,text,maxWidth){
+  const words=text.split(' '), lines=[];
+  let line='';
+  for(const w of words){
+    const test=line+(line?' ':'')+w;
+    if(c.measureText(test).width>maxWidth && line){ lines.push(line); line=w; }
+    else line=test;
+  }
+  if(line) lines.push(line);
+  return lines;
+}
+
+function roundRect(c,x,y,w,h,r){
+  c.beginPath();
+  c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.quadraticCurveTo(x+w,y,x+w,y+r);
+  c.lineTo(x+w,y+h-r); c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  c.lineTo(x+r,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r);
+  c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y);
+  c.closePath();
+}
+function wrapText(c,text,x,y,maxWidth,lineH,maxY){
+  const words=text.split(' '); let line='';
+  for(let i=0;i<words.length;i++){
+    const test=line+(line?' ':'')+words[i];
+    if(c.measureText(test).width>maxWidth && line){
+      if(y+lineH>maxY){ c.fillText(line+'…',x,y); return; }
+      c.fillText(line,x,y); y+=lineH; line=words[i];
+    } else line=test;
+  }
+  if(y+lineH<=maxY) c.fillText(line,x,y);
+}
+
+/* ═══════════════════════════════════════════════════
+   LOAD QUESTION
+═══════════════════════════════════════════════════ */
+let cardProgress=0;
+
+function loadQuestion(){
+  stopCountdown();
+  stopSpeaking();
+  setRecBtn(false);
+
+  const pct=(currentQ/questions.length)*100;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  document.getElementById('prog-text').textContent=`${currentQ} / ${questions.length}`;
+
+  document.getElementById('next-btn').disabled=true;
+  setStatus(voiceEnabled?'Reading question aloud… recording starts after.':'Question card playing… recording starts after.');
+  setPhaseChip('READING');
+  document.getElementById('countdown-overlay').style.display='block';
+
+  // Run card phase — auto-starts recording when done.
+  // The card stays up for at least `readingTime` seconds, but if the voice
+  // needs longer to finish reading the question, we extend the timer so
+  // recording never starts mid-sentence.
+  phase='card'; cardProgress=0;
+  let elapsed=0;
+  const questionText=questions[currentQ];
+  const estimatedSpeech=voiceEnabled?estimateSpeechSeconds(questionText):0;
+  const total=Math.max(readingTime,estimatedSpeech);
+
+  speakQuestion(questionText);
+
+  startCountdown(total, ()=>{
+    // Card done → auto-start recording immediately
+    stopSpeaking();
+    document.getElementById('countdown-overlay').style.display='none';
+    startAnswer();
+  });
+
+  // Animate card progress bar
+  const cardTick=setInterval(()=>{
+    elapsed+=0.1;
+    cardProgress=Math.min(elapsed/total,1);
+    if(elapsed>=total) clearInterval(cardTick);
+  },100);
+}
+
+
+
+/* ═══════════════════════════════════════════════════
+   USER RECORD BUTTON (answer phase)
+═══════════════════════════════════════════════════ */
+function setRecBtn(val){
+  isRecording=val;
+  const badge=document.getElementById('rec-badge');
+  if(badge) badge.classList.toggle('active',val);
+}
+
+function startAnswer(){
+  stopCountdown();
+  stopSpeaking();   // never let the question voice bleed into the recorded answer
+  document.getElementById('countdown-overlay').style.display='none';
+  setRecBtn(true);
+  phase='recording';
+  setPhaseChip('ANSWERING');
+  // Enable Next immediately — user just presses Next when done answering
+  document.getElementById('next-btn').disabled=false;
+  setStatus('Recording your answer… press Next → when done.');
+}
+
+function stopAnswer(){
+  setRecBtn(false);
+  phase='done';
+  setPhaseChip('RECORDED');
+}
+
+/* ═══════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════ */
+function nextQuestion(){
+  currentQ++;
+  if(currentQ>=questions.length) finishInterview();
+  else loadQuestion();
+}
+
+function skipQuestion(){
+  if(isRecording) stopAnswer();
+  stopCountdown();
+  currentQ++;
+  if(currentQ>=questions.length) finishInterview();
+  else loadQuestion();
+}
+
+/* ═══════════════════════════════════════════════════
+   FINISH — stop recorder, instant download
+═══════════════════════════════════════════════════ */
+function finishInterview(){
+  stopCountdown();
+  stopSpeaking();
+  if(isRecording) stopAnswer();
+
+  document.getElementById('interview-screen').style.display='none';
+  const res=document.getElementById('results-screen');
+  res.style.display='flex';
+
+  const mergeStatus=document.getElementById('merge-status');
+  mergeStatus.style.display='block';
+  setMergeMsg('Finalising your video…');
+  setMergePct(0.5);
+
+  // Stop canvas draw loop and camera
+  if(rafId){ cancelAnimationFrame(rafId); rafId=null; }
+
+  function finalise(){
+    if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+    window.removeEventListener('resize',resizeCanvas);
+
+    const mime=getSupportedMimeType()||'video/webm';
+    const finalBlob=new Blob(mainChunks,{type:mime});
+
+    // Keep a local fallback download link in case the upload fails
+    const finalUrl=URL.createObjectURL(finalBlob);
+    const dlLink=document.getElementById('dl-link');
+    dlLink.href=finalUrl;
+    dlLink.download='interview.webm';
+
+    autoUploadAndRedirect(finalBlob);
+  }
+
+  if(mainRecorder && mainRecorder.state!=='inactive'){
+    mainRecorder.onstop=finalise;
+    mainRecorder.stop();
+  } else {
+    finalise();
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   AUTO HANDOFF — upload interview video straight into
+   the AutoSticker pipeline, then redirect to its progress UI
+═══════════════════════════════════════════════════ */
+async function autoUploadAndRedirect(blob){
+  setMergeMsg('Uploading to AutoSticker…');
+  setMergePct(0.6);
+  document.querySelector('.results-sub').textContent='Sending your interview for AI sticker editing…';
+
+  try {
+    // Wrap the recorded blob as a file with an extension the backend accepts
+    const file=new File([blob],'interview.webm',{type:blob.type||'video/webm'});
+    const fd=new FormData();
+    fd.append('file',file);
+
+    const upRes=await fetch('/upload',{method:'POST',body:fd});
+    if(!upRes.ok){
+      const err=await upRes.json().catch(()=>({detail:'Upload failed'}));
+      throw new Error(err.detail||'Upload failed');
+    }
+    const {job_id}=await upRes.json();
+
+    setMergeMsg('Starting sticker generation…');
+    setMergePct(0.8);
+
+    const genRes=await fetch(`/generate/${job_id}`,{method:'POST'});
+    if(!genRes.ok){
+      const err=await genRes.json().catch(()=>({detail:'Could not start processing'}));
+      throw new Error(err.detail||'Could not start processing');
+    }
+
+    setMergeMsg('Redirecting to sticker editor…');
+    setMergePct(1);
+
+    // Hand off to AutoSticker's UI, which will pick up this job_id and
+    // jump straight into the progress/polling view.
+    setTimeout(()=>{
+      window.location.href=`/edit?job_id=${job_id}&autostart=1`;
+    },500);
+
+  } catch(err){
+    // Upload failed — fall back to local download so the user doesn't lose their video
+    console.error('[autoUpload] failed:',err);
+    setMergeMsg('Auto-upload failed — use the manual download below.');
+    setMergePct(1);
+    document.getElementById('merge-status').style.background='rgba(255,77,109,.08)';
+    document.getElementById('final-download').style.display='block';
+    document.querySelector('.results-sub').textContent=
+      'Could not reach the sticker editor automatically. Download your video and upload it manually on the AutoSticker page.';
+  }
+}
+
+function setMergeMsg(t){ document.getElementById('merge-msg').textContent=t; }
+function setMergePct(p){ document.getElementById('merge-fill').style.width=(p*100)+'%'; }
+
+/* ═══════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════ */
+function getSupportedMimeType(){
+  const types=[
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm;codecs=h264,opus',
+    'video/webm',
+    'video/mp4;codecs=h264,aac',
+    'video/mp4'
+  ];
+  return types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+}
+
+function startCountdown(seconds,onDone){
+  stopCountdown();
+  let rem=seconds;
+  const circ=2*Math.PI*28;
+  const fill=document.getElementById('ring-fill');
+  fill.style.strokeDasharray=circ;
+  function tick(){
+    document.getElementById('countdown-num').textContent=rem;
+    fill.style.strokeDashoffset=circ*(1-rem/seconds);
+    if(rem<=0){ stopCountdown(); onDone&&onDone(); return; }
+    rem--;
+  }
+  tick();
+  countdownInterval=setInterval(tick,1000);
+}
+function stopCountdown(){ if(countdownInterval){ clearInterval(countdownInterval); countdownInterval=null; } }
+function setPhaseChip(t){ document.getElementById('phase-label').textContent=t; }
+function setStatus(t){ document.getElementById('status-msg').textContent=t; }
+
+function restartApp(){
+  stopSpeaking();
+  questions=pickRandomQuestions(3); currentQ=0; phase='idle'; mainChunks=[]; mainRecorder=null;
+  renderQuestions();
+  document.getElementById('results-screen').style.display='none';
+  document.getElementById('setup-screen').style.display='flex';
+}
+
+/* ═══════════════════════════════════════════════════
+   SUGGESTION BANK
+═══════════════════════════════════════════════════ */
+const SUGGESTIONS=[
+  {t:"What's the most chaotic thing that happened today?",       cat:"chaos"},
+  {t:"What was today's plot twist?",                             cat:"story"},
+  {t:"If today were a movie, what would its title be?",          cat:"story"},
+  {t:"What's one thing I definitely didn't expect today?",       cat:"chaos"},
+  {t:"What made me laugh the hardest today?",                    cat:"chaos"},
+  {t:"What's the dumbest thing I did today?",                    cat:"chaos"},
+  {t:"What's a moment I wish I had recorded?",                   cat:"story"},
+  {t:"Did I have a main-character moment today?",                cat:"story"},
+  {t:"What almost ruined my day?",                               cat:"chaos"},
+  {t:"What's something that looked easy but wasn't?",            cat:"wins"},
+  {t:"What's the weirdest thing I saw today?",                   cat:"chaos"},
+  {t:"What was today's biggest win?",                            cat:"wins"},
+  {t:"What was today's biggest fail?",                           cat:"wins"},
+  {t:"What's a conversation I'll remember from today?",          cat:"feels"},
+  {t:"If I could replay one moment from today, what would it be?", cat:"feels"},
+  {t:"What's something I learned the hard way today?",           cat:"wins"},
+  {t:"What challenge did today throw at me?",                    cat:"wins"},
+  {t:"What made today different from yesterday?",                cat:"story"},
+  {t:"What's the most random thing that happened today?",        cat:"chaos"},
+  {t:"If my friends watched today, what would they roast me for?", cat:"chaos"},
+  {t:"What made me smile unexpectedly today?",                   cat:"feels"},
+  {t:"What's something I almost forgot but shouldn't have?",     cat:"chaos"},
+  {t:"What's a tiny moment that made my day better?",            cat:"feels"},
+  {t:"What was today's 'I can't believe this is happening' moment?", cat:"story"},
+  {t:"What decision changed the direction of my day?",           cat:"story"},
+  {t:"What would my future self thank me for today?",            cat:"feels"},
+  {t:"What's one thing nobody would believe happened today?",    cat:"chaos"},
+  {t:"What's today's life lesson in one sentence?",              cat:"feels"},
+  {t:"If today had a soundtrack, what song would play?",         cat:"story"},
+  {t:"Did I win the day, or did the day win?",                   cat:"wins"},
+  {t:"What secret mission was I accidentally on today?",         cat:"viral", viral:true},
+  {t:"Which NPC became important today?",                        cat:"viral", viral:true},
+  {t:"What was today's boss fight?",                             cat:"viral", viral:true},
+  {t:"What was today's emotional damage moment?",                cat:"viral", viral:true},
+  {t:"What was today's 'trust me bro' decision?",               cat:"viral", viral:true},
+  {t:"If today was a meme, which meme would it be?",             cat:"viral", viral:true},
+  {t:"What was today's unexpected side quest?",                  cat:"viral", viral:true},
+  {t:"What happened today that sounds fake but is true?",        cat:"viral", viral:true},
+  {t:"What was today's 'hold my coffee' moment?",                cat:"viral", viral:true},
+  {t:"What's the story I'll be telling my friends this weekend?",cat:"viral", viral:true},
+];
+
+let activeCat='all';
+let suggOpen=false;
+
+function toggleSuggestions(){
+  suggOpen=!suggOpen;
+  document.getElementById('sugg-body').classList.toggle('open',suggOpen);
+  document.getElementById('sugg-toggle-btn').textContent=suggOpen?'Hide ↑':'Show Ideas ↓';
+  if(suggOpen) renderSuggestions();
+}
+
+function filterSugg(cat,btn){
+  activeCat=cat;
+  document.querySelectorAll('.sugg-tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderSuggestions();
+}
+
+function renderSuggestions(){
+  const search=(document.getElementById('sugg-search').value||'').toLowerCase().trim();
+  const grid=document.getElementById('sugg-grid');
+  let list=SUGGESTIONS.filter(s=>{
+    const catMatch=activeCat==='all'||s.cat===activeCat;
+    const searchMatch=!search||s.t.toLowerCase().includes(search);
+    return catMatch && searchMatch;
+  });
+  if(list.length===0){
+    grid.innerHTML='<div class="sugg-empty">No questions match — try a different filter.</div>';
+    return;
+  }
+  grid.innerHTML=list.map((s,i)=>{
+    const alreadyAdded=questions.includes(s.t);
+    const viralBadge=s.viral?'<span class="viral-badge">🔥</span>':'';
+    return `<button class="sugg-chip${alreadyAdded?' added':''}" onclick="addSuggestion(${SUGGESTIONS.indexOf(s)})" title="${escHtml(s.t)}">
+      ${viralBadge}<span style="flex:1">${escHtml(s.t)}</span>
+      <span class="chip-plus">${alreadyAdded?'✓':'+'}</span>
+    </button>`;
+  }).join('');
+}
+
+function addSuggestion(idx){
+  const s=SUGGESTIONS[idx];
+  if(!s||questions.includes(s.t)) return;
+  questions.push(s.t);
+  renderQuestions();
+  renderSuggestions(); // refresh chip state
+  // brief flash scroll to question list
+  document.getElementById('question-list').lastElementChild&&
+    document.getElementById('question-list').lastElementChild.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// Init — pick 3 random questions from the suggestion bank on page load
+function pickRandomQuestions(count=3){
+  const pool=[...SUGGESTIONS];
+  const picked=[];
+  while(picked.length<count && pool.length>0){
+    const idx=Math.floor(Math.random()*pool.length);
+    picked.push(pool.splice(idx,1)[0].t);
+  }
+  return picked;
+}
+function shuffleQuestions(){
+  questions=pickRandomQuestions(3);
+  renderQuestions();
+  if(suggOpen) renderSuggestions(); // refresh chip "added" state if bank is open
+}
+
+questions=pickRandomQuestions(3);
+renderQuestions();
+</script>
+</body>
+</html>

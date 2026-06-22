@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoSticker — Editor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131c;
+    --surface2: #1c1c2a;
+    --surface3: #232336;
+    --border: #26263a;
+    --border-light: #34344a;
+    --accent: #7c6af7;
+    --accent2: #f76a8a;
+    --accent-glow: rgba(124,106,247,0.25);
+    --text: #e8e8f2;
+    --muted: #6b6b8a;
+    --muted2: #4a4a63;
+    --success: #4af79a;
+    --danger: #ff5d7a;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+  }
+
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg); color:var(--text); font-family:var(--sans);
+    overflow:hidden; -webkit-font-smoothing:antialiased;
+  }
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  input,select{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  /* ═══════════════════════ layout shell ═══════════════════════ */
+  .app{
+    display:grid;
+    grid-template-rows:56px 1fr minmax(260px, 320px);
+    grid-template-columns:1fr 320px;
+    height:100vh;
+  }
+
+  /* ── top bar ── */
+  .topbar{
+    grid-column:1/3;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 18px;
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+  }
+  .topbar-left{display:flex;align-items:center;gap:14px;}
+  .topbar-logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:0.95rem;}
+  .topbar-logo .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px 2px var(--accent-glow);}
+  .topbar-status{
+    font-family:var(--mono);font-size:0.68rem;color:var(--muted);
+    padding:4px 10px;background:var(--surface2);border-radius:6px;
+  }
+  .topbar-right{display:flex;align-items:center;gap:10px;}
+
+  .btn{
+    font-family:var(--sans);font-size:0.82rem;font-weight:600;
+    padding:9px 18px;border-radius:8px;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:transform .12s,opacity .2s,box-shadow .2s;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+  .btn-ghost:hover{border-color:var(--border-light);}
+  .btn-primary{
+    background:linear-gradient(135deg,var(--accent),#5a4ef0);color:#fff;
+    box-shadow:0 0 0 0 var(--accent-glow);
+  }
+  .btn-primary:hover{box-shadow:0 0 20px 3px var(--accent-glow);}
+  .btn-primary:disabled{opacity:0.4;cursor:not-allowed;box-shadow:none;}
+  .btn-danger-ghost{background:transparent;color:var(--danger);border:1px solid rgba(255,93,122,0.3);}
+  .btn-danger-ghost:hover{background:rgba(255,93,122,0.08);}
+  .btn-sm{padding:6px 12px;font-size:0.74rem;}
+  .btn-icon{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:0.9rem;background:var(--surface2);border:1px solid var(--border);}
+  .btn-icon:hover{border-color:var(--border-light);}
+
+  /* ── preview pane ── */
+  .preview-pane{
+    position:relative;
+    background:#000;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+    border-right:1px solid var(--border);
+  }
+  .preview-stage{
+    position:relative;
+    /* sized dynamically to match video aspect ratio via JS */
+  }
+  .preview-stage video{
+    display:block;width:100%;height:100%;
+    background:#000;
+  }
+  .sticker-layer, .caption-layer{
+    position:absolute; top:0; left:0; width:100%; height:100%;
+    pointer-events:none;
+  }
+
+  .sticker-handle{
+    position:absolute;
+    border:2px solid var(--accent);
+    border-radius:8px;
+    cursor:move;
+    pointer-events:auto;
+    background:rgba(124,106,247,0.08);
+    display:flex;align-items:center;justify-content:center;
+    transition:border-color .15s;
+  }
+  .sticker-handle.selected{border-color:var(--accent2);box-shadow:0 0 0 2px rgba(247,106,138,0.25);}
+  .sticker-handle img{width:100%;height:100%;object-fit:contain;pointer-events:none;}
+  .sticker-handle .resize-grip{
+    position:absolute; right:-6px; bottom:-6px;
+    width:14px;height:14px;border-radius:50%;
+    background:var(--accent2); border:2px solid #fff;
+    cursor:nwse-resize; pointer-events:auto;
+  }
+  .sticker-handle .remove-grip{
+    position:absolute; left:-8px; top:-8px;
+    width:18px;height:18px;border-radius:50%;
+    background:var(--danger); border:2px solid #fff;
+    cursor:pointer; pointer-events:auto;
+    display:flex;align-items:center;justify-content:center;
+    font-size:11px;color:#fff;line-height:1;
+  }
+  .sticker-handle:not(.selected) .resize-grip,
+  .sticker-handle:not(.selected) .remove-grip{display:none;}
+
+  .caption-handle{
+    position:absolute;
+    pointer-events:auto;
+    cursor:move;
+    display:flex;align-items:center;justify-content:center;
+    padding:6px 14px;
+    background:rgba(0,0,0,0.55);
+    border:2px dashed transparent;
+    border-radius:6px;
+    color:#fff;
+    text-shadow:0 2px 4px rgba(0,0,0,0.8);
+    /* Allow wrapping onto multiple lines instead of single-line ellipsis —
+       a long caption on a narrow (portrait) stage needs to wrap, not get
+       truncated to a single clipped line. */
+    white-space:normal;
+    word-break:break-word;
+    text-align:center;
+    line-height:1.25;
+    max-width:88%;
+    box-sizing:border-box;
+  }
+  .caption-handle.selected{border-color:var(--accent2);}
+
+  .no-video-msg{
+    color:var(--muted); font-family:var(--mono); font-size:0.8rem;
+    text-align:center;
+  }
+
+  .playhead-time{
+    position:absolute; bottom:12px; left:12px;
+    font-family:var(--mono); font-size:0.72rem;
+    background:rgba(0,0,0,0.6); color:var(--text);
+    padding:4px 10px; border-radius:6px;
+    pointer-events:none;
+  }
+
+  /* ── right panel (inspector / search) ── */
+  .right-panel{
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  .panel-tabs{
+    display:flex; border-bottom:1px solid var(--border);
+    flex-shrink:0; overflow-x:auto;
+  }
+  .panel-tab{
+    flex:1; padding:11px 4px; text-align:center;
+    font-size:0.68rem; font-weight:600; letter-spacing:0.02em;
+    color:var(--muted); border-bottom:2px solid transparent;
+    white-space:nowrap; min-width:64px;
+  }
+  .panel-tab.active{color:var(--text);border-bottom-color:var(--accent);}
+
+  .panel-body{flex:1; overflow-y:auto; padding:16px;}
+  .panel-body::-webkit-scrollbar{width:6px;}
+  .panel-body::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:3px;}
+
+  .panel-empty{
+    color:var(--muted); font-size:0.8rem; text-align:center;
+    padding:40px 12px; font-family:var(--mono);
+  }
+
+  .field-group{margin-bottom:16px;}
+  .field-label{
+    font-size:0.66rem; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:7px; display:block;
+  }
+  .field-row{display:flex; gap:8px;}
+  .field-row > *{flex:1;}
+
+  input[type="text"], input[type="number"], textarea, select{
+    width:100%; background:var(--surface2); color:var(--text);
+    border:1px solid var(--border); border-radius:7px;
+    padding:9px 11px; font-size:0.84rem;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, textarea:focus, select:focus{
+    border-color:var(--accent);
+  }
+  textarea{resize:vertical; min-height:60px; font-family:var(--sans);}
+
+  input[type="range"]{
+    width:100%; accent-color:var(--accent);
+  }
+  .range-val{font-family:var(--mono);font-size:0.74rem;color:var(--accent);}
+
+  .style-swatch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+  .style-swatch{
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+    padding:8px 4px;border-radius:8px;border:1px solid var(--border);
+    background:var(--surface2);
+  }
+  .style-swatch:hover{border-color:var(--border-light);}
+  .style-swatch.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);}
+  .style-swatch .swatch-preview{
+    width:100%;height:32px;border-radius:5px;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:0.85rem;
+  }
+  .style-swatch .swatch-label{font-size:0.6rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+
+  .color-picker-row{display:flex;flex-direction:column;gap:10px;}
+  .color-picker-row input[type="color"]{
+    width:100%;height:38px;padding:2px;border-radius:7px;cursor:pointer;
+    background:var(--surface2);border:1px solid var(--border);
+  }
+  .color-swatches{display:flex;gap:8px;flex-wrap:wrap;}
+  .color-swatch{
+    width:28px;height:28px;border-radius:50%;cursor:pointer;
+    border:2px solid var(--border-light);
+    transition:transform .12s,border-color .12s;
+  }
+  .color-swatch:hover{transform:scale(1.1);border-color:var(--accent);}
+
+  /* ── filters tab ── */
+  .filter-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+  .filter-card{
+    border-radius:10px;border:1px solid var(--border);background:var(--surface2);
+    padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:8px;
+    align-items:center;
+  }
+  .filter-card:hover{border-color:var(--border-light);}
+  .filter-card.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);}
+  .filter-swatch{
+    width:100%;aspect-ratio:16/10;border-radius:7px;
+    background:linear-gradient(135deg,#3a3a55,#1c1c2a);
+  }
+  .filter-card .filter-name{font-size:0.72rem;color:var(--text);text-align:center;}
+
+  /* ── music tab ── */
+  .music-upload-zone{
+    border:2px dashed var(--border); border-radius:10px;
+    padding:24px 16px; text-align:center; cursor:pointer;
+    color:var(--muted); font-size:0.8rem; position:relative;
+    transition:border-color .15s;
+  }
+  .music-upload-zone:hover{border-color:var(--accent);}
+  .music-upload-zone input[type="file"]{
+    position:absolute; inset:0; opacity:0; cursor:pointer;
+  }
+  .music-track-row{
+    display:flex; align-items:center; gap:10px;
+    background:var(--surface2); border:1px solid var(--border); border-radius:8px;
+    padding:10px 12px; margin-top:12px;
+  }
+  .music-track-row .music-icon{font-size:1.2rem;}
+  .music-track-row .music-name{flex:1; font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .music-track-row .music-remove{color:var(--danger); cursor:pointer; font-size:1rem;}
+
+  .position-grid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:6px;
+  }
+  .position-cell{
+    aspect-ratio:1; border:1px solid var(--border); border-radius:7px;
+    background:var(--surface2);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .position-cell .pip{width:8px;height:8px;border-radius:50%;background:var(--muted2);}
+  .position-cell.active{border-color:var(--accent); background:rgba(124,106,247,0.12);}
+  .position-cell.active .pip{background:var(--accent);}
+
+  .search-row{display:flex; gap:8px; margin-bottom:14px;}
+  .search-row input{flex:1;}
+  .sticker-results{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:8px;
+  }
+  .sticker-result{
+    aspect-ratio:1; border-radius:8px; overflow:hidden;
+    background:var(--surface2); border:1px solid var(--border);
+    cursor:pointer; position:relative;
+  }
+  .sticker-result:hover{border-color:var(--accent);}
+  .sticker-result img{width:100%;height:100%;object-fit:cover;}
+  .sticker-result .add-badge{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(124,106,247,0.85); opacity:0; transition:opacity .15s;
+    font-size:1.4rem; color:#fff;
+  }
+  .sticker-result:hover .add-badge{opacity:1;}
+
+  /* ── bottom timeline ── */
+  .timeline-pane{
+    grid-column:1/3;
+    background:var(--surface);
+    border-top:1px solid var(--border);
+    display:flex; flex-direction:column;
+    overflow:hidden;
+  }
+  .timeline-toolbar{
+    display:flex; align-items:center; gap:14px;
+    padding:8px 16px; border-bottom:1px solid var(--border);
+    flex-shrink:0;
+  }
+  .timeline-toolbar .spacer{flex:1;}
+  .zoom-controls{display:flex;align-items:center;gap:6px;}
+
+  .timeline-scroll{
+    flex:1; overflow-x:auto; overflow-y:auto; position:relative;
+    cursor:grab;
+    /* Custom thin scrollbar so the draggable area is always visibly
+       present, instead of relying on the OS's auto-hiding scrollbar
+       (which on macOS/some Windows configs is invisible until hover,
+       making the panel look like it can't scroll at all). */
+    scrollbar-width:thin; scrollbar-color:var(--border-light) transparent;
+  }
+  .timeline-scroll::-webkit-scrollbar{height:10px;}
+  .timeline-scroll::-webkit-scrollbar-track{background:var(--surface);}
+  .timeline-scroll::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:5px;}
+  .timeline-scroll::-webkit-scrollbar-thumb:hover{background:var(--accent);}
+  .timeline-scroll.panning{cursor:grabbing;user-select:none;}
+
+  .timeline-tracks{
+    position:relative;
+    padding:10px 0 10px 100px;
+    /* Width is set in JS to match content duration*zoom; this min-width
+       is just a sane floor so an empty/very-short timeline doesn't look
+       cramped against the 100px label column. */
+    min-width:400px;
+  }
+  .timeline-ruler{
+    position:sticky; top:0; left:0; z-index:5;
+    height:24px; background:var(--surface);
+    border-bottom:1px solid var(--border);
+    margin-left:100px;
+    min-width:300px;
+  }
+  .ruler-tick{
+    position:absolute; top:0; bottom:0;
+    border-left:1px solid var(--border);
+    font-family:var(--mono); font-size:0.6rem; color:var(--muted);
+    padding-left:4px; padding-top:4px;
+  }
+
+  .track-row{
+    position:relative; height:32px; margin-bottom:3px;
+  }
+  .track-label{
+    position:absolute; left:-100px; top:0; width:92px; height:32px;
+    display:flex; align-items:center;
+    font-size:0.64rem; color:var(--muted); font-family:var(--mono);
+    text-transform:uppercase; letter-spacing:0.04em;
+  }
+  .track-clip{
+    position:absolute; top:2px; height:28px;
+    border-radius:6px;
+    background:linear-gradient(135deg,var(--accent),#5a4ef0);
+    border:1px solid rgba(255,255,255,0.15);
+    cursor:pointer;
+    display:flex; align-items:center; padding:0 8px;
+    font-size:0.68rem; color:#fff; white-space:nowrap; overflow:hidden;
+    user-select:none;
+  }
+  .track-clip.caption-clip{background:linear-gradient(135deg,var(--accent2),#d84f72);}
+  .track-clip.music-clip{background:linear-gradient(135deg,var(--success),#2bb87a);}
+  .track-clip.video-clip{background:linear-gradient(135deg,#5a5a7a,#3a3a55);}
+  .track-clip.selected{box-shadow:0 0 0 2px #fff, 0 0 12px 2px var(--accent-glow);}
+  .track-clip.split-segment{border-left:2px dashed rgba(255,255,255,0.4);}
+  .track-clip .clip-resize{
+    position:absolute; top:0; bottom:0; width:8px; cursor:ew-resize;
+  }
+  .track-clip .clip-resize.left{left:0;}
+  .track-clip .clip-resize.right{right:0;}
+
+  /* ── selected-clip toolbar (split/cut/delete/duplicate) ── */
+  .clip-toolbar{
+    display:flex; align-items:center; gap:6px;
+    padding:6px 16px; border-bottom:1px solid var(--border);
+    background:var(--surface2);
+  }
+  .clip-toolbar .ctb-label{
+    font-family:var(--mono); font-size:0.68rem; color:var(--muted); margin-right:6px;
+  }
+  .clip-toolbar button{
+    font-size:0.72rem; padding:6px 10px; border-radius:6px;
+    background:var(--surface); border:1px solid var(--border); color:var(--text);
+    display:inline-flex; align-items:center; gap:5px;
+  }
+  .clip-toolbar button:hover{border-color:var(--border-light);}
+  .clip-toolbar button:disabled{opacity:0.4; cursor:not-allowed;}
+  .clip-toolbar button.danger{color:var(--danger); border-color:rgba(255,93,122,0.3);}
+  .clip-toolbar button.danger:hover{background:rgba(255,93,122,0.08);}
+
+  .playhead-line{
+    position:absolute; top:0; bottom:0; width:2px;
+    background:var(--accent2);
+    z-index:10; pointer-events:none;
+  }
+  .playhead-line::before{
+    content:''; position:absolute; top:-4px; left:-4px;
+    width:10px;height:10px; border-radius:50%; background:var(--accent2);
+  }
+
+  .timeline-empty-hint{
+    font-family:var(--mono); font-size:0.7rem; color:var(--muted);
+    padding:10px 16px;
+  }
+
+  /* ── loading overlay ── */
+  .loading-overlay{
+    position:fixed; inset:0; background:var(--bg);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:14px; z-index:100;
+  }
+  .loading-overlay.hidden{display:none;}
+  .spinner{
+    width:36px;height:36px; border-radius:50%;
+    border:3px solid var(--border); border-top-color:var(--accent);
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading-overlay p{color:var(--muted); font-family:var(--mono); font-size:0.78rem;}
+
+  /* ── toast ── */
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--surface3); border:1px solid var(--border-light);
+    padding:10px 18px; border-radius:8px; font-size:0.8rem;
+    opacity:0; transition:opacity .2s, transform .2s;
+    pointer-events:none; z-index:200;
+  }
+  .toast.visible{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <p id="loadingMsg">Loading your video…</p>
+</div>
+
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo"><span class="dot"></span>AutoSticker Editor</div>
+      <span class="topbar-status" id="jobStatus">—</span>
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-icon" id="captionsToggleBtn" title="Toggle captions">💬</button>
+      <button class="btn btn-ghost btn-sm" onclick="window.location.href='/edit'">← Upload another</button>
+      <button class="btn btn-primary" id="exportBtn">⬇ Export Video</button>
+    </div>
+  </div>
+
+  <!-- PREVIEW -->
+  <div class="preview-pane" id="previewPane">
+    <div class="preview-stage" id="previewStage">
+      <video id="previewVideo" playsinline></video>
+      <div class="sticker-layer" id="stickerLayer"></div>
+      <div class="caption-layer" id="captionLayer"></div>
+      <div class="playhead-time" id="playheadTime">0:00 / 0:00</div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="panel-tabs">
+      <button class="panel-tab active" data-tab="inspect">Inspect</button>
+      <button class="panel-tab" data-tab="add-sticker">Add Sticker</button>
+      <button class="panel-tab" data-tab="captions-list">Captions</button>
+      <button class="panel-tab" data-tab="filters">Filters</button>
+      <button class="panel-tab" data-tab="music">Music</button>
+    </div>
+    <div class="panel-body" id="panelBody">
+      <div class="panel-empty">Select a sticker or caption on the video<br>or in the timeline below to edit it.</div>
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="timeline-pane">
+    <div class="timeline-toolbar">
+      <button class="btn btn-icon" id="playPauseBtn" title="Play/Pause">▶</button>
+      <span id="toolbarTime" style="font-family:var(--mono);font-size:0.74rem;color:var(--muted);">0:00 / 0:00</span>
+      <div class="spacer"></div>
+      <div class="zoom-controls">
+        <button class="btn btn-icon btn-sm" id="zoomOutBtn">−</button>
+        <span style="font-family:var(--mono);font-size:0.7rem;color:var(--muted);" id="zoomLabel">100%</span>
+        <button class="btn btn-icon btn-sm" id="zoomInBtn">+</button>
+      </div>
+    </div>
+    <div class="clip-toolbar" id="clipToolbar" style="display:none;">
+      <span class="ctb-label">Selected clip:</span>
+      <button id="ctbSplit" title="Split at playhead">✂ Split</button>
+      <button id="ctbDuplicate" title="Duplicate this clip">⧉ Duplicate</button>
+      <button id="ctbCut" title="Cut (copy + remove)">📋 Cut</button>
+      <button id="ctbDelete" class="danger" title="Delete this clip">🗑 Delete</button>
+    </div>
+    <div class="timeline-scroll" id="timelineScroll">
+      <div class="timeline-ruler" id="timelineRuler"></div>
+      <div class="timeline-tracks" id="timelineTracks">
+        <div class="track-row" id="videoTrack">
+          <div class="track-label">Video</div>
+        </div>
+        <div class="track-row" id="musicTrack">
+          <div class="track-label">Music</div>
+        </div>
+        <div class="track-row" id="stickerTrack">
+          <div class="track-label">Stickers</div>
+        </div>
+        <div class="track-row" id="captionTrack">
+          <div class="track-label">Captions</div>
+        </div>
+        <div class="playhead-line" id="playheadLine" style="left:100px;"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/static/editor.js"></script>
+</body>
+</html>
+

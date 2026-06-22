@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AutoSticker — AI GIF Editor</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131c;
+    --surface2: #1c1c2a;
+    --border: #2a2a3d;
+    --accent: #7c6af7;
+    --accent2: #f76a8a;
+    --accent-glow: rgba(124,106,247,0.25);
+    --text: #e8e8f2;
+    --muted: #6b6b8a;
+    --success: #4af79a;
+    --mono: 'Space Mono', monospace;
+    --sans: 'Space Grotesk', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 4rem;
+  }
+
+  /* ── header ── */
+  header {
+    width: 100%;
+    max-width: 640px;
+    margin-bottom: 3rem;
+    text-align: center;
+  }
+
+  .logo-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--text);
+  }
+
+  h1 span { color: var(--accent); }
+
+  .tagline {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 0.25rem;
+  }
+
+  /* ── card ── */
+  .card {
+    width: 100%;
+    max-width: 640px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  /* ── upload zone ── */
+  .upload-zone {
+    padding: 2.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    background: rgba(124,106,247,0.06);
+  }
+
+  .upload-zone input[type="file"] {
+    position: absolute; inset: 0;
+    opacity: 0; cursor: pointer;
+    width: 100%; height: 100%;
+  }
+
+  .upload-icon {
+    width: 56px; height: 56px;
+    border: 2px dashed var(--border);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    color: var(--muted);
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .upload-zone:hover .upload-icon,
+  .upload-zone.drag-over .upload-icon {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .upload-label {
+    text-align: center;
+  }
+
+  .upload-label strong {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .upload-label span {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  /* file selected state */
+  .file-selected {
+    display: none;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    background: var(--surface2);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .file-selected.visible { display: flex; }
+
+  .file-icon {
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .file-info strong {
+    display: block;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 280px;
+  }
+
+  .file-info span {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  /* ── action row ── */
+  .action-row {
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .btn-generate {
+    flex: 1;
+    padding: 0.85rem 1.5rem;
+    background: linear-gradient(135deg, var(--accent), #5a4ef0);
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: opacity 0.2s, box-shadow 0.2s;
+    box-shadow: 0 0 0 0 var(--accent-glow);
+  }
+
+  .btn-generate:hover:not(:disabled) {
+    opacity: 0.9;
+    box-shadow: 0 0 24px 4px var(--accent-glow);
+  }
+
+  .btn-generate:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  /* ── progress panel ── */
+  .progress-panel {
+    display: none;
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .progress-panel.visible { display: flex; }
+
+  .step-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .step-label .pct {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  .progress-track {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  /* step list */
+  .steps-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-top: 0.25rem;
+  }
+
+  .steps-list li {
+    font-size: 0.78rem;
+    font-family: var(--mono);
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: color 0.3s;
+  }
+
+  .steps-list li.active { color: var(--text); }
+  .steps-list li.done { color: var(--success); }
+
+  .step-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+
+  .steps-list li.active .step-dot { background: var(--accent); animation: pulse 1s infinite; }
+  .steps-list li.done .step-dot { background: var(--success); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── result panel ── */
+  .result-panel {
+    display: none;
+    padding: 1.5rem 2rem;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .result-panel.visible { display: flex; }
+
+  .result-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+  }
+
+  .stat-box {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 0.9rem;
+    text-align: center;
+  }
+
+  .stat-box .stat-val {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent);
+    font-family: var(--mono);
+    line-height: 1;
+    margin-bottom: 0.3rem;
+  }
+
+  .stat-box .stat-key {
+    font-size: 0.68rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-family: var(--mono);
+  }
+
+  .btn-download {
+    padding: 0.9rem;
+    background: var(--surface2);
+    border: 1px solid var(--success);
+    color: var(--success);
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    font-weight: 700;
+    border-radius: 10px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: background 0.2s;
+    text-align: center;
+    text-decoration: none;
+    display: block;
+  }
+
+  .btn-download:hover { background: rgba(74,247,154,0.08); }
+
+  .btn-new {
+    padding: 0.6rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+    text-align: center;
+  }
+
+  .btn-new:hover { color: var(--text); border-color: var(--text); }
+
+  /* ── error panel ── */
+  .error-panel {
+    display: none;
+    padding: 1rem 2rem;
+    background: rgba(247,106,138,0.08);
+    border-top: 1px solid rgba(247,106,138,0.2);
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .error-panel.visible { display: flex; }
+
+  .error-title {
+    font-size: 0.82rem;
+    color: var(--accent2);
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+
+  .error-msg {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: var(--mono);
+    white-space: pre-wrap;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+
+  /* ── env note ── */
+  .env-note {
+    margin-top: 2rem;
+    max-width: 640px;
+    width: 100%;
+    padding: 1rem 1.25rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .env-note strong { color: var(--accent); }
+
+  @media (max-width: 480px) {
+    .action-row { flex-direction: column; }
+    .result-stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-row">
+    <div class="logo-icon">✨</div>
+    <h1>Auto<span>Sticker</span></h1>
+  </div>
+  <p class="tagline">AI-powered GIF overlay — upload, generate, download</p>
+  <p class="tagline" style="margin-top:8px;display:flex;gap:16px;justify-content:center;">
+    <a href="/" style="color:var(--muted);text-decoration:none;">← Home</a>
+    <a href="/interview" style="color:var(--accent);text-decoration:none;">🎙 Record a new interview instead →</a>
+  </p>
+</header>
+
+<div class="card">
+
+  <!-- Upload Zone -->
+  <div class="upload-zone" id="uploadZone">
+    <input type="file" id="fileInput" accept=".mp4,.mov,.webm">
+    <div class="upload-icon">🎬</div>
+    <div class="upload-label">
+      <strong>Drop your video here</strong>
+      <span>.mp4 · .mov · .webm</span>
+    </div>
+    <div class="file-selected" id="fileSelected">
+      <span class="file-icon">🎞️</span>
+      <div class="file-info">
+        <strong id="fileName">—</strong>
+        <span id="fileSize">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Row -->
+  <div class="action-row">
+    <button class="btn-generate" id="btnGenerate" disabled>Generate Sticker Video</button>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-panel" id="progressPanel">
+    <div class="step-label">
+      <span id="stepLabel">Initialising…</span>
+      <span class="pct" id="pctLabel">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <ul class="steps-list" id="stepsList">
+      <li data-step="Reading video metadata…"><span class="step-dot"></span>Metadata</li>
+      <li data-step="Extracting audio…"><span class="step-dot"></span>Audio extraction</li>
+      <li data-step="Transcribing speech (Whisper)…"><span class="step-dot"></span>Whisper transcription</li>
+      <li data-step="Extracting frames…"><span class="step-dot"></span>Frame extraction</li>
+      <li data-step="Compressing frames…"><span class="step-dot"></span>Frame compression</li>
+      <li data-step="Analysing"><span class="step-dot"></span>AI scene analysis</li>
+      <li data-step="Generating timeline…"><span class="step-dot"></span>Timeline generation</li>
+      <li data-step="Placing captions…"><span class="step-dot"></span>Caption placement</li>
+      <li data-step="Rendering video…"><span class="step-dot"></span>FFmpeg rendering</li>
+      <li data-step="Cleaning up…"><span class="step-dot"></span>Cleanup</li>
+      <li data-step="Done"><span class="step-dot"></span>Done</li>
+    </ul>
+  </div>
+
+  <!-- Result -->
+  <div class="result-panel" id="resultPanel">
+    <div class="result-stats">
+      <div class="stat-box">
+        <span class="stat-val" id="statGifs">—</span>
+        <span class="stat-key">GIFs Added</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-val" id="statCaptions">—</span>
+        <span class="stat-key">Captions Added</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-val" id="statDuration">—</span>
+        <span class="stat-key">Duration</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-val" id="statFrames">—</span>
+        <span class="stat-key">Frames Analysed</span>
+      </div>
+    </div>
+    <a class="btn-download" id="btnDownload" href="#">⬇ Download Sticker Video</a>
+    <button class="btn-new" id="btnNew">← Process another video</button>
+  </div>
+
+  <!-- Error -->
+  <div class="error-panel" id="errorPanel">
+    <div class="error-title">⚠ Processing failed</div>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+</div>
+
+<!-- Env note -->
+<div class="env-note">
+  Requires environment variables:&nbsp;
+  <strong>GROQ_API_KEY</strong>, <strong>GIPHY_API_KEY</strong><br>
+  Run with: <strong>uvicorn main:app --reload</strong> from the project root.
+</div>
+
+<script>
+  const fileInput    = document.getElementById('fileInput');
+  const uploadZone   = document.getElementById('uploadZone');
+  const fileSelected = document.getElementById('fileSelected');
+  const fileName     = document.getElementById('fileName');
+  const fileSize     = document.getElementById('fileSize');
+  const btnGenerate  = document.getElementById('btnGenerate');
+  const progressPanel = document.getElementById('progressPanel');
+  const stepLabel    = document.getElementById('stepLabel');
+  const pctLabel     = document.getElementById('pctLabel');
+  const progressFill = document.getElementById('progressFill');
+  const stepsList    = document.getElementById('stepsList');
+  const resultPanel  = document.getElementById('resultPanel');
+  const errorPanel   = document.getElementById('errorPanel');
+  const errorMsg     = document.getElementById('errorMsg');
+  const btnDownload  = document.getElementById('btnDownload');
+  const btnNew       = document.getElementById('btnNew');
+
+  let currentJobId = null;
+  let pollInterval = null;
+
+  // ── drag & drop ──────────────────────────────────────────────────────────
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f) setFile(f);
+  });
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) setFile(fileInput.files[0]);
+  });
+
+  function setFile(file) {
+    fileName.textContent = file.name;
+    fileSize.textContent = formatBytes(file.size);
+    fileSelected.classList.add('visible');
+    btnGenerate.disabled = false;
+    btnGenerate._file = file;
+  }
+
+  function formatBytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    return (b/1048576).toFixed(1) + ' MB';
+  }
+
+  // ── generate ─────────────────────────────────────────────────────────────
+  btnGenerate.addEventListener('click', async () => {
+    const file = btnGenerate._file;
+    if (!file) return;
+
+    btnGenerate.disabled = true;
+    progressPanel.classList.add('visible');
+    resultPanel.classList.remove('visible');
+    errorPanel.classList.remove('visible');
+    resetSteps();
+
+    // 1. Upload
+    const fd = new FormData();
+    fd.append('file', file);
+
+    try {
+      const upRes = await fetch('/upload', { method: 'POST', body: fd });
+      if (!upRes.ok) throw new Error((await upRes.json()).detail || 'Upload failed');
+      const { job_id } = await upRes.json();
+      currentJobId = job_id;
+
+      // 2. Kick off generation
+      const genRes = await fetch(`/generate/${job_id}`, { method: 'POST' });
+      if (!genRes.ok) throw new Error((await genRes.json()).detail || 'Generate failed');
+
+      // 3. Poll
+      pollInterval = setInterval(() => pollStatus(job_id), 1500);
+
+    } catch (err) {
+      showError(err.message);
+    }
+  });
+
+  async function pollStatus(jobId) {
+    try {
+      const res = await fetch(`/status/${jobId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+
+      updateProgress(data.progress || 0, data.step || '');
+      updateStepList(data.step || '');
+
+      if (data.status === 'analyzed') {
+        // AI analysis is done — hand off to the manual editor before rendering
+        clearInterval(pollInterval);
+        window.location.href = `/editor?job_id=${jobId}`;
+      } else if (data.status === 'error') {
+        clearInterval(pollInterval);
+        showError(data.step + '\n\n' + (data.error || ''));
+      }
+    } catch (e) { /* network hiccup — keep polling */ }
+  }
+
+  function updateProgress(pct, step) {
+    progressFill.style.width = pct + '%';
+    pctLabel.textContent = pct + '%';
+    stepLabel.textContent = step;
+  }
+
+  function updateStepList(currentStep) {
+    const items = stepsList.querySelectorAll('li');
+    let found = false;
+    items.forEach(li => {
+      const key = li.getAttribute('data-step');
+      if (currentStep.startsWith(key) || (key === 'Analysing' && currentStep.startsWith('Analysing'))) {
+        if (!found) { li.className = 'active'; found = true; }
+      } else if (!found) {
+        li.className = 'done';
+      } else {
+        li.className = '';
+      }
+    });
+    // All done
+    if (currentStep === 'Done') {
+      items.forEach(li => li.className = 'done');
+    }
+  }
+
+  function resetSteps() {
+    stepsList.querySelectorAll('li').forEach(li => li.className = '');
+  }
+
+  function showResult(report, jobId) {
+    progressPanel.classList.remove('visible');
+    resultPanel.classList.add('visible');
+    document.getElementById('statGifs').textContent = report?.gifs_added ?? '—';
+    document.getElementById('statCaptions').textContent = report?.captions_added ?? '—';
+    document.getElementById('statDuration').textContent = report?.duration ?? '—';
+    document.getElementById('statFrames').textContent = report?.frames_analyzed ?? '—';
+    btnDownload.href = `/download/${jobId}`;
+    btnDownload.download = 'sticker_video.mp4';
+  }
+
+  function showError(msg) {
+    progressPanel.classList.remove('visible');
+    errorPanel.classList.add('visible');
+    errorMsg.textContent = msg;
+    btnGenerate.disabled = false;
+  }
+
+  btnNew.addEventListener('click', () => {
+    currentJobId = null;
+    clearInterval(pollInterval);
+    fileInput.value = '';
+    btnGenerate._file = null;
+    btnGenerate.disabled = true;
+    fileSelected.classList.remove('visible');
+    resultPanel.classList.remove('visible');
+    errorPanel.classList.remove('visible');
+    progressPanel.classList.remove('visible');
+    progressFill.style.width = '0%';
+    resetSteps();
+    uploadZone.style.display = 'flex';
+    document.querySelector('.action-row').style.display = 'flex';
+    // Clean the URL so a refresh doesn't re-trigger autostart on a finished job
+    window.history.replaceState({}, '', window.location.pathname);
+  });
+
+  // ── autostart from Interview Studio handoff ────────────────────────────
+  // If we arrive with ?job_id=...&autostart=1, the video was already
+  // uploaded and /generate already called server-side — just start polling.
+  // ── returning from the Editor after Export ─────────────────────────────
+  // If we arrive with ?job_id=...&result=1, rendering was already kicked
+  // off by the Editor — show the result the moment it's done.
+  (function checkUrlParams() {
+    const params = new URLSearchParams(window.location.search);
+    const jobId = params.get('job_id');
+    const autostart = params.get('autostart');
+    const result = params.get('result');
+
+    if (jobId && autostart === '1') {
+      currentJobId = jobId;
+      uploadZone.style.display = 'none';
+      document.querySelector('.action-row').style.display = 'none';
+      progressPanel.classList.add('visible');
+      resetSteps();
+      stepLabel.textContent = 'Picking up your interview…';
+
+      pollInterval = setInterval(() => pollStatus(jobId), 1500);
+    } else if (jobId && result === '1') {
+      currentJobId = jobId;
+      uploadZone.style.display = 'none';
+      document.querySelector('.action-row').style.display = 'none';
+      progressPanel.classList.add('visible');
+      resetSteps();
+      stepLabel.textContent = 'Finishing render…';
+
+      pollInterval = setInterval(() => pollRenderResult(jobId), 1500);
+    }
+  })();
+
+  async function pollRenderResult(jobId) {
+    try {
+      const res = await fetch(`/status/${jobId}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      updateProgress(data.progress || 0, data.step || '');
+
+      if (data.status === 'done') {
+        clearInterval(pollInterval);
+        showResult(data.report, jobId);
+      } else if (data.status === 'render_error' || data.status === 'error') {
+        clearInterval(pollInterval);
+        showError(data.step + '\n\n' + (data.error || ''));
+      }
+    } catch (e) { /* keep polling through transient errors */ }
+  }
+</script>
+</body>
+</html>
